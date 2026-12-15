@@ -10,20 +10,19 @@ import java.util.Scanner;
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-
 /**
  *
  * @author Alumno Mañana
  */
 public class Servidor {
-    
+
     private ServerSocket serverSocket;
     private Socket socket;
     private DataInputStream bufferEntrada = null;
     private DataOutputStream bufferSalida = null;
     Scanner sc = new Scanner(System.in);
     final String COMANDO_TERMINACION = "salir()";
-    
+
     private void levantarConexion(int puerto) {
         try {
             serverSocket = new ServerSocket(puerto);
@@ -35,7 +34,7 @@ public class Servidor {
             System.exit(0);
         }
     }
-    
+
     private void flujos() {
         try {
             bufferEntrada = new DataInputStream(socket.getInputStream());
@@ -45,24 +44,22 @@ public class Servidor {
             mostrarTexto("Error en la apertura de flujos");
         }
     }
-    
+
     private void recibirDatos() {
         String st = "";
         try {
             do {
-                
+
                 st = (String) bufferEntrada.readUTF();
+                enviar(String.valueOf(operar(separarTexto(st))));
                 mostrarTexto("\n[Cliente] => " + st);
                 System.out.print("\n[Usted] => ");
-                
-                
-                
+
             } while (!st.equals(COMANDO_TERMINACION));
         } catch (IOException e) {
             cerrarConexion();
         }
     }
-
 
     private void enviar(String s) {
         try {
@@ -77,20 +74,13 @@ public class Servidor {
         System.out.print(s);
     }
 
-    private void escribirDatos() {
-        while (true) {
-            System.out.print("[Usted] => ");
-            enviar(sc.nextLine());   
-        }
-    }
-
     private void cerrarConexion() {
         try {
             bufferEntrada.close();
             bufferSalida.close();
             socket.close();
         } catch (IOException e) {
-          mostrarTexto("Excepción en cerrarConexion(): " + e.getMessage());
+            mostrarTexto("Excepción en cerrarConexion(): " + e.getMessage());
         } finally {
             mostrarTexto("Conversación finalizada....");
             System.exit(0);
@@ -122,56 +112,37 @@ public class Servidor {
 
         mostrarTexto("Ingresa el puerto [5050 por defecto]: ");
         String puerto = sc.nextLine();
-        if (puerto.length() <= 0) puerto = "5050";
+        if (puerto.length() <= 0) {
+            puerto = "5050";
+        }
         s.ejecutarConexion(Integer.parseInt(puerto));
-        s.escribirDatos();
     }
-    
+
     private String[] separarTexto(String s) {
-                
-        String[] texto = s.split(", ");        
+
+        String[] texto = s.split(",");
+
+        for (int i = 0; i < texto.length; i++) {
+            texto[i] = texto[i].strip();
+        }
+
         return texto;
     }
-    
-    private int operar(String[] texto) {
-        
-        switch(texto[0]) {
-            
-            case "1": return suma(Integer.parseInt(texto[1]), Integer.parseInt(texto[2]));
-            case "2": return resta(Integer.parseInt(texto[1]), Integer.parseInt(texto[2]));
-            case "3": return producto(Integer.parseInt(texto[1]), Integer.parseInt(texto[2]));
-            case "4": return division(Integer.parseInt(texto[1]), Integer.parseInt(texto[2]));
-            default: return 0;
+
+    private double operar(String[] texto) {
+
+        switch (Operaciones.valueOf(texto[0])) {
+
+            case SUMAR:
+                return Double.parseDouble(texto[1]) + Double.parseDouble(texto[2]);
+            case RESTAR:
+                return Double.parseDouble(texto[1]) - Double.parseDouble(texto[2]);
+            case MULTIPLICAR:
+                return Double.parseDouble(texto[1]) * Double.parseDouble(texto[2]);
+            case DIVIDIR:
+                return Double.parseDouble(texto[1]) / Double.parseDouble(texto[2]);
+            default:
+                return 0;
         }
     }
-    
-    private int suma(int x, int y) {
-        
-        int num = x + y;
-        return num;
-    }
-    
-    private int resta(int x, int y) {
-        
-        if (x > y) {
-            return x - y;
-        } else {
-            return y - x;
-        }
-    }
-    
-    private int producto(int x, int y) {
-        
-        int num = x * y;
-        return num;
-    }
-    
-    private int division(int x, int y) {
-        
-        if (x > y) {
-            return x / y;
-        } else {
-            return y / x;
-        }
-    }    
 }
