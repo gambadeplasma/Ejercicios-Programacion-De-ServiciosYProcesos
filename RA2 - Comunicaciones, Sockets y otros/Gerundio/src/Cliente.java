@@ -1,29 +1,15 @@
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
-import java.io.IOException;
-import java.net.Socket;
+import java.net.*;
+import java.io.*;
 import java.util.Scanner;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-/**
- *
- * @author Alumno Mañana
- */
 public class Cliente {
-    
     private Socket socket;
-    private DataInputStream bufferEntrada = null;
-    private DataOutputStream bufferSalida = null;
-    
-    Scanner sc = new Scanner(System.in);
-    
+    private DataInputStream bufferDeEntrada = null;
+    private DataOutputStream bufferDeSalida = null;
+    Scanner teclado = new Scanner(System.in);
     final String COMANDO_TERMINACION = "salir()";
-    
-    private void levantarConexion(String ip, int puerto) {
+
+    public void levantarConexion(String ip, int puerto) {
         try {
             socket = new Socket(ip, puerto);
             mostrarTexto("Conectado a :" + socket.getInetAddress().getHostName());
@@ -33,29 +19,33 @@ public class Cliente {
         }
     }
 
-    private void abrirFlujos() {
+    public static void mostrarTexto(String s) {
+        System.out.println(s);
+    }
+
+    public void abrirFlujos() {
         try {
-            bufferEntrada = new DataInputStream(socket.getInputStream());
-            bufferSalida = new DataOutputStream(socket.getOutputStream());
-            bufferSalida.flush();
+            bufferDeEntrada = new DataInputStream(socket.getInputStream());
+            bufferDeSalida = new DataOutputStream(socket.getOutputStream());
+            bufferDeSalida.flush();
         } catch (IOException e) {
             mostrarTexto("Error en la apertura de flujos");
         }
     }
-    
-    private void enviar(String s) {
+
+    public void enviar(String s) {
         try {
-            bufferSalida.writeUTF(s);
-            bufferSalida.flush();
+            bufferDeSalida.writeUTF(s);
+            bufferDeSalida.flush();
         } catch (IOException e) {
             mostrarTexto("IOException on enviar");
         }
     }
-    
-    private void cerrarConexion() {
+
+    public void cerrarConexion() {
         try {
-            bufferEntrada.close();
-            bufferSalida.close();
+            bufferDeEntrada.close();
+            bufferDeSalida.close();
             socket.close();
             mostrarTexto("Conexión terminada");
         } catch (IOException e) {
@@ -65,64 +55,71 @@ public class Cliente {
         }
     }
 
-    private void ejecutarConexion(String ip, int puerto) {
+    public void ejecutarConexion(String ip, int puerto) {
         Thread hilo = new Thread(new Runnable() {
             @Override
             public void run() {
-                
-            }
-        });
-        hilo.start();
-    }
-    
-    private void recibirMensaje() {
-        Thread hilo = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String st = "";
                 try {
-                    do {
-                        st = (String) bufferEntrada.readUTF();
-                        mostrarTexto("\n[Servidor] => " + st);
-                        System.out.print("\n[Usted] => ");
-                    } while (!st.equals(COMANDO_TERMINACION));
-                } catch (IOException e) {}
-            }
-        });
-        hilo.start();
-    }
-    
-    private void escribirMensaje() {
-        Thread hilo = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String entrada = "";
-                while (true) {
-                    System.out.print("[Usted] => ");
-                    entrada = sc.nextLine();
-                    if(entrada.length() > 0) {
-                        enviar(entrada);
-                    }
+                    levantarConexion(ip, puerto);
+                    abrirFlujos();
+                    recibirDatos();
+                } finally {
+                    cerrarConexion();
                 }
             }
         });
         hilo.start();
     }
-    
-    private static void mostrarTexto(String s) {
-        System.out.println(s);
-    }
-    
-    private static void menu() {
-        
-        System.out.println("Introduce una opción: ");
-        System.out.println("1. Mostrar nota media");
-        System.out.println("2. Mostrar todas las notas");
-        System.out.println("3. Mostrar la nota de un alumno");
-        System.out.println("4. Añadir una nota");
-    }
-    
-    public static void main(String[] args) {
 
+    public void recibirDatos() {
+        String st = "";
+        try {
+            do {
+                st = (String) bufferDeEntrada.readUTF();
+                
+                if (st.equals("MENU")) {
+                    menu();
+                } else {
+                    mostrarTexto("\n[Servidor] => " + st + "\n");
+                }
+                
+            } while (!st.equals(COMANDO_TERMINACION));
+        } catch (IOException e) {}
+    }
+
+    public void escribirDatos() {
+        String entrada = "";
+        while (true) {
+            System.out.print("[Usted] => ");
+            entrada = teclado.nextLine();
+            if(entrada.length() > 0)
+                enviar(entrada);
+        }
+    }
+
+    public static void main(String[] argumentos) {
+        Cliente cliente = new Cliente();
+        Scanner escaner = new Scanner(System.in);
+        mostrarTexto("Ingresa la IP: [localhost por defecto] ");
+        String ip = escaner.nextLine();
+        if (ip.length() <= 0) ip = "localhost";
+
+        mostrarTexto("Puerto: [5050 por defecto] ");
+        String puerto = escaner.nextLine();
+        if (puerto.length() <= 0) puerto = "5050";
+        cliente.ejecutarConexion(ip, Integer.parseInt(puerto));
+        cliente.escribirDatos();
+    }
+    
+    public void menu() {
+        System.out.println("""
+                           Bienvenido al menu jijijaja
+                           1. Ver nota media
+                           2. Ver todas las notas
+                           3. Ver la nota de un miserable
+                           4. Añadir un miserable
+                           """);
+        
+        System.out.print("[Usted] => ");
     }
 }
