@@ -1,8 +1,9 @@
 import java.net.*;
 import java.io.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Scanner;
-
 
 public class Servidor {
 
@@ -17,7 +18,7 @@ public class Servidor {
     public Servidor(Path archivo) {
         this.NOTAS = archivo.toFile();
     }
-    
+
     public void levantarConexion(int puerto) {
         try {
             serverSocket = new ServerSocket(puerto);
@@ -29,6 +30,7 @@ public class Servidor {
             System.exit(0);
         }
     }
+
     public void flujos() {
         try {
             bufferDeEntrada = new DataInputStream(socket.getInputStream());
@@ -52,7 +54,6 @@ public class Servidor {
         }
     }
 
-
     public void enviar(String s) {
         try {
             bufferDeSalida.writeUTF(s);
@@ -69,7 +70,7 @@ public class Servidor {
     public void escribirDatos() {
         while (true) {
             System.out.print("[Usted] => ");
-            enviar(escaner.nextLine());   
+            enviar(escaner.nextLine());
         }
     }
 
@@ -79,7 +80,7 @@ public class Servidor {
             bufferDeSalida.close();
             socket.close();
         } catch (IOException e) {
-          mostrarTexto("Excepción en cerrarConexion(): " + e.getMessage());
+            mostrarTexto("Excepción en cerrarConexion(): " + e.getMessage());
         } finally {
             mostrarTexto("Conversación finalizada....");
             System.exit(0);
@@ -111,12 +112,76 @@ public class Servidor {
 
         mostrarTexto("Ingresa el puerto [5050 por defecto]: ");
         String puerto = sc.nextLine();
-        if (puerto.length() <= 0) puerto = "5050";
+        if (puerto.length() <= 0) {
+            puerto = "5050";
+        }
         s.ejecutarConexion(Integer.parseInt(puerto));
         s.escribirDatos();
     }
-   
+
     public void hacerMedia(File fichero) {
         
-    }   
+        
+    }
+
+    public String verTodasNotas(File fichero) {
+
+        String str = "", linea;
+
+        try (BufferedReader lector = new BufferedReader(new FileReader(fichero))) {
+
+            while ((linea = lector.readLine()) != null) {
+                str += linea + "\n";
+            }
+
+        } catch (FileNotFoundException e) {
+
+            System.err.println(e.getMessage());
+
+        } catch (IOException e) {
+
+            System.err.println(e.getMessage());
+
+        }
+
+        return str;
+    }
+
+    public String verUnaNota(File fichero, String nombre) {
+
+        String linea;
+
+        try (BufferedReader br = new BufferedReader(new FileReader(fichero))) {
+
+            while ((linea = br.readLine()) != null) {
+
+                if (linea.startsWith(nombre + " ")) {
+                    int posicion = linea.indexOf(" ");
+                    String nota = linea.substring(posicion + 1);
+
+                    return nota;
+                }
+            }
+
+        } catch (IOException e) {
+
+            System.err.println(e.getMessage());
+
+        }
+
+        return "Alumno no encontrado";
+
+    }
+
+    public void añadirUnAlumno(File fichero, String nombre, int nota) {
+        
+        try {
+            
+            Files.writeString(Path.of(fichero.getPath()), nombre + " " + nota + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        
+        } catch (IOException e) {
+            System.err.println(e.getMessage());
+        }
+        
+    }
 }
